@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>AI Resume Analyzer</title>
+
+  <style>
+    /* =============================================
+       RESET AND BASE
+    ============================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --primary     : #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --success     : #16a34a;
+      --warning     : #d97706;
+      --danger      : #dc2626;
+      --excellent   : #059669;
+      --bg          : #f1f5f9;
+      --card        : #ffffff;
+      --border      : #e2e8f0;
+      --text        : #0f172a;
+      --muted       : #64748b;
+      --radius      : 14px;
+      --shadow      : 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                   Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =============================================
+       LAYOUT
+    ============================================= */
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    .header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+      color: white;
+      padding: 24px 20px 28px;
+      text-align: center;
+    }
+
+    .header-icon {
+      font-size: 40px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 13px;
+      opacity: 0.8;
+      line-height: 1.5;
+    }
+
+    /* =============================================
+       MAIN CONTENT
+    ============================================= */
+    .content {
+      flex: 1;
+      padding: 20px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* =============================================
+       CARDS
+    ============================================= */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      background: var(--primary);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    /* =============================================
+       FILE UPLOAD AREA
+    ============================================= */
+    .upload-area {
+      border: 2px dashed #93c5fd;
+      border-radius: 10px;
+      background: #eff6ff;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .upload-area:active {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .upload-area.has-file {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 36px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .upload-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .upload-text strong {
+      color: var(--primary);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    .file-name {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--success);
+      word-break: break-all;
+      display: none;
+    }
+
+    .file-name.visible {
+      display: block;
+    }
+
+    /* =============================================
+       TEXTAREA
+    ============================================= */
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      resize: vertical;
+      outline: none;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+      background: white;
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* =============================================
+       ANALYZE BUTTON
+    ============================================= */
+    .btn-analyze {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: all 0.2s ease;
+      -webkit-appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-analyze:active {
+      transform: scale(0.98);
+      background: linear-gradient(135deg, #15803d, #166534);
+    }
+
+    .btn-analyze:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* =============================================
+       LOADING STATE
+    ============================================= */
+    .loading-bar {
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .loading-bar.visible {
+      display: block;
+    }
+
+    .loading-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), #60a5fa, var(--primary));
+      background-size: 200% 100%;
+      border-radius: 99px;
+      animation: loading 1.5s linear infinite;
+    }
+
+    @keyframes loading {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .status-text {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+      min-height: 20px;
+      line-height: 1.5;
+    }
+
+    /* =============================================
+       RESULT CARD
+    ============================================= */
+    .result-card {
+      display: none;
+      text-align: center;
+      border: 2px solid #86efac;
+      background: linear-gradient(135deg, #f0fdf4, #ffffff);
+    }
+
+    .result-card.visible {
+      display: block;
+    }
+
+    .score-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .score-value {
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 12px;
+      letter-spacing: -2px;
+    }
+
+    .score-value.excellent { color: #059669; }
+    .score-value.good      { color: #16a34a; }
+    .score-value.partial   { color: #d97706; }
+    .score-value.poor      { color: #dc2626; }
+
+    .feedback-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.5;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-top: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* =============================================
+       SCORE GUIDE
+    ============================================= */
+    .score-guide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .guide-item {
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .guide-item .g-range {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .guide-item .g-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .guide-excellent { background: #ecfdf5; border: 1px solid #6ee7b7; }
+    .guide-excellent .g-range { color: #059669; }
+
+    .guide-good { background: #f0fdf4; border: 1px solid #86efac; }
+    .guide-good .g-range { color: #16a34a; }
+
+    .guide-partial { background: #fffbeb; border: 1px solid #fcd34d; }
+    .guide-partial .g-range { color: #d97706; }
+
+    .guide-poor { background: #fef2f2; border: 1px solid #fca5a5; }
+    .guide-poor .g-range { color: #dc2626; }
+
+    /* =============================================
+       ERROR BANNER
+    ============================================= */
+    .error-banner {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+      color: #dc2626;
+      margin-top: 12px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    .footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: white;
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       TIPS CARD
+    ============================================= */
+    .tip-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .tip-list li {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 5px 0;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.5;
+    }
+
+    .tip-list li::before {
+      content: "•";
+      color: var(--primary);
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* =============================================
+       RESPONSIVE - larger screens
+    ============================================= */
+    @media (min-width: 480px) {
+      .header h1 { font-size: 26px; }
+      .header p  { font-size: 14px; }
+      .content   { padding: 24px 20px; }
+      .score-guide { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- ================================================
+       HEADER
+  ================================================ -->
+  <header class="header">
+    <span class="header-icon">🤖</span>
+    <h1>AI Resume Analyzer</h1>
+    <p>Upload your resume and paste a job description<br>to get an instant match score</p>
+  </header>
+
+  <!-- ================================================
+       MAIN CONTENT
+  ================================================ -->
+  <main class="content">
+
+    <!-- STEP 1 - Upload Resume -->
+    <div class="card">
+      <div class="card-title">
+        <span class="step-badge">Step 1</span>
+        Upload Your Resume
+      </div>
+
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="resumeFile" accept=".pdf" />
+        <span class="upload-icon">📄</span>
+        <div class="upload-text">
+          <strong>Tap to Select PDF Resume</strong>
+          Only PDF format is supported
+        </div>
+      </div>
+
+      <div class="file-name" id="fileName"></div>
+    </div>
+
+    <!-- STEP 2 - Job Description -->
+    <div class="card">
+      <div class="card-title">
+        <span class="step-badge">Step 2</span>
+        Enter Job Description
+      </div>
+
+      <textarea
+        id="jobDesc"
+        placeholder="Paste the job description here...&#10;&#10;Example: We are looking for a Python developer with experience in Flask, REST APIs, machine learning, and SQL databases..."
+      ></textarea>
+      <div class="char-count" id="charCount">0 characters</div>
+    </div>
+
+    <!-- STEP 3 - Analyze Button -->
+    <div class="card">
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeResume()">
+        <span>🔍</span>
+        <span>Analyze Resume</span>
+      </button>
+
+      <div class="loading-bar" id="loadingBar">
+        <div class="loading-bar-inner"></div>
+      </div>
+
+      <div class="status-text" id="statusText"></div>
+
+      <div class="error-banner" id="errorBanner"></div>
+    </div>
+
+    <!-- RESULT CARD (hidden until result arrives) -->
+    <div class="card result-card" id="resultCard">
+      <div class="card-title" style="justify-content: center;">
+        ✅ Analysis Result
+      </div>
+
+      <div class="score-label">Match Score</div>
+      <div class="score-value" id="scoreValue">0%</div>
+      <div class="feedback-text" id="feedbackText"></div>
+
+      <div class="score-guide">
+        <div class="guide-item guide-poor">
+          <div class="g-range">0 – 24%</div>
+          <div class="g-label">Poor Match</div>
+        </div>
+        <div class="guide-item guide-partial">
+          <div class="g-range">25 – 49%</div>
+          <div class="g-label">Needs Work</div>
+        </div>
+        <div class="guide-item guide-good">
+          <div class="g-range">50 – 74%</div>
+          <div class="g-label">Good Match</div>
+        </div>
+        <div class="guide-item guide-excellent">
+          <div class="g-range">75 – 100%</div>
+          <div class="g-label">Excellent</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIPS CARD -->
+    <div class="card">
+      <div class="card-title">💡 Tips for a Better Score</div>
+      <ul class="tip-list">
+        <li>Use keywords directly from the job description in your resume.</li>
+        <li>Make sure your PDF resume has selectable text, not a scanned image.</li>
+        <li>Paste the complete job description for the most accurate result.</li>
+        <li>The first analysis may take up to 60 seconds if the server is sleeping (Render free tier).</li>
+      </ul>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    AI Resume Analyzer &nbsp;|&nbsp; Built with Java + Python Flask<br>
+    Powered by TF-IDF &amp; Cosine Similarity
+  </footer>
+
+</div>
+
+<!-- ================================================
+     JAVASCRIPT
+================================================ -->
+<script>
+
+  // -------------------------------------------------------
+  // CONFIGURATION — Change this to your Render API URL
+  // For local Flask: http://localhost:5000/analyze
+  // For Render:      https://your-app-name.onrender.com/analyze
+  // -------------------------------------------------------
+  const API_URL = "https://your-app-name.onrender.com/analyze";
+
+  // -------------------------------------------------------
+  // File selection feedback
+  // -------------------------------------------------------
+  const resumeFileInput = document.getElementById("resumeFile");
+  const uploadArea      = document.getElementById("uploadArea");
+  const fileNameDiv     = document.getElementById("fileName");
+
+  resumeFileInput.addEventListener("change", function () {
+    if (this.files && this.files[0]) {
+      const file = this.files[0];
+      uploadArea.classList.add("has-file");
+      fileNameDiv.textContent = "Selected: " + file.name;
+      fileNameDiv.classList.add("visible");
+    }
+  });
+
+  // -------------------------------------------------------
+  // Character count for job description
+  // -------------------------------------------------------
+  const jobDescTextarea = document.getElementById("jobDesc");
+  const charCountDiv    = document.getElementById("charCount");
+
+  jobDescTextarea.addEventListener("input", function () {
+    charCountDiv.textContent = this.value.length + " characters";
+  });
+
+  // -------------------------------------------------------
+  // Main Analysis Function
+  // -------------------------------------------------------
+  async function analyzeResume() {
+    const fileInput  = document.getElementById("resumeFile");
+    const jobDesc    = document.getElementById("jobDesc").value.trim();
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    hideError();
+    hideResult();
+
+    // Validate inputs
+    if (!fileInput.files || fileInput.files.length === 0) {
+      showError("Please select a PDF resume file.");
+      return;
+    }
+
+    if (!jobDesc) {
+      showError("Please enter a job description.");
+      return;
+    }
+
+    if (jobDesc.length < 20) {
+      showError("Job description is too short. Please enter a more detailed description.");
+      return;
+    }
+
+    // Set loading state
+    setLoading(true, "Connecting to server... This may take up to 60 seconds on first run.");
+
+    try {
+      // Build multipart form data
+      const formData = new FormData();
+      formData.append("resume",          fileInput.files[0]);
+      formData.append("job_description", jobDesc);
+
+      // Send POST request to Flask API
+      const response = await fetch(API_URL, {
+        method : "POST",
+        body   : formData
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        showError("Server Error: " + (data.error || "Unknown error occurred."));
+        setLoading(false, "");
+        return;
+      }
+
+      // Display result
+      displayResult(data.match_score, data.feedback);
+      setLoading(false, "Analysis complete.");
+
+    } catch (error) {
+      if (error.name === "TypeError") {
+        showError(
+          "Could not connect to the server.\n" +
+          "1. Check your internet connection.\n" +
+          "2. Verify the API URL in the HTML file.\n" +
+          "3. If using Render free tier, wait 60 seconds and try again."
+        );
+      } else {
+        showError("Unexpected error: " + error.message);
+      }
+      setLoading(false, "");
+    }
+  }
+
+  // -------------------------------------------------------
+  // Display the result on screen
+  // -------------------------------------------------------
+  function displayResult(score, feedback) {
+    const scoreEl    = document.getElementById("scoreValue");
+    const feedbackEl = document.getElementById("feedbackText");
+    const resultCard = document.getElementById("resultCard");
+
+    scoreEl.textContent = score.toFixed(1) + "%";
+    feedbackEl.textContent = feedback;
+
+    // Color the score based on range
+    scoreEl.className = "score-value";
+    if      (score >= 75) { scoreEl.classList.add("excellent"); }
+    else if (score >= 50) { scoreEl.classList.add("good");      }
+    else if (score >= 25) { scoreEl.classList.add("partial");   }
+    else                  { scoreEl.classList.add("poor");      }
+
+    resultCard.classList.add("visible");
+
+    // Smooth scroll to result
+    setTimeout(() => {
+      resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  }
+
+  // -------------------------------------------------------
+  // UI State Helpers
+  // -------------------------------------------------------
+  function setLoading(isLoading, message) {
+    const btn     = document.getElementById("analyzeBtn");
+    const bar     = document.getElementById("loadingBar");
+    const status  = document.getElementById("statusText");
+
+    btn.disabled = isLoading;
+    bar.classList.toggle("visible", isLoading);
+    status.textContent = message;
+    status.style.color = isLoading ? "#1d4ed8" : "#16a34a";
+
+    if (isLoading) {
+      btn.innerHTML = '<span>⏳</span><span>Analyzing...</span>';
+    } else {
+      btn.innerHTML = '<span>🔍</span><span>Analyze Resume</span>';
+    }
+  }
+
+  function showError(message) {
+    const banner = document.getElementById("errorBanner");
+    banner.textContent = message;
+    banner.classList.add("visible");
+    banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function hideError() {
+    document.getElementById("errorBanner").classList.remove("visible");
+  }
+
+  function hideResult() {
+    document.getElementById("resultCard").classList.remove("visible");
+  }
+
+</script>
+</body>
+</html>
